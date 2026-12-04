@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -5,34 +6,57 @@ using UnityEngine.UIElements;
 
 public interface Interact
 {
-    void open();
+    void open(List<Recuperable> inventory);
 }
 
 public class door : MonoBehaviour, Interact
 {
-   bool isOpen = false;
-   Renderer renderer;
+
+    [SerializeField] private GameObject key_GameObject;
+    private Recuperable key;
+
+    bool isOpen = false;
+
     private void Start()
     {
-        renderer = GetComponent<Renderer>();
+        if (key_GameObject.TryGetComponent<Recuperable>(out key)) ;
+
+
     }
-    public void open()
+
+    public void open(List<Recuperable> inventory)
     {
-        if (isOpen)
+
+        Debug.Log(((MonoBehaviour)key).gameObject.GetEntityId());
+
+        if (inventory.Contains(key))
         {
-            Debug.Log("door closed");
-            renderer.transform.position = new Vector3(renderer.transform.position.x, renderer.transform.position.y - 10, renderer.transform.position.z);
-
-
+            Debug.Log("KEYY");
 
         }
-        else
+
+        
+        for (int i = 0; i < inventory.Count; i++)
+        {
+          Debug.Log(((MonoBehaviour)inventory[i]).gameObject.GetEntityId());
+        }
+
+
+            if (isOpen && inventory.Contains(key))
+        {
+            Debug.Log("door closed"); 
+            transform.position = new Vector3(transform.position.x, transform.position.y - 10, transform.position.z);
+            isOpen = !isOpen;
+
+        }
+        else if (!isOpen && inventory.Contains(key))
         {
             Debug.Log("door open");
-            renderer.transform.position = new Vector3(renderer.transform.position.x, renderer.transform.position.y + 10, renderer.transform.position.z);
+            transform.position = new Vector3(transform.position.x, transform.position.y + 10, transform.position.z);
+            isOpen = !isOpen;
+
 
         }
-        isOpen = !isOpen;
 
     }
 

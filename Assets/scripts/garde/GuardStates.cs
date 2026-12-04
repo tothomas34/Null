@@ -6,6 +6,7 @@ public class GuardPatrolState : GuardBaseState
 {
 
 
+
     public GuardPatrolState(Detector guard) : base(guard)
     {
     }
@@ -58,7 +59,8 @@ public class GuardAlertState : GuardBaseState
         }
         else
         {
-            //Guard.StopAgent();
+            Guard.StaterChanger(Guard.shootingState);
+
         }
         if (Guard.Detection() == false) {
             Guard.StaterChanger(Guard.susState);
@@ -81,7 +83,7 @@ public class GuardShootingState : GuardBaseState
 
     public override void Enter()
     {
-
+        GameManager.Instance.UpdateGameState(GameState.Lose);
     }
     public override void Tick()
     {
@@ -93,29 +95,84 @@ public class GuardShootingState : GuardBaseState
     }
 }
 
+
+
 public class GuardSusState : GuardBaseState
 {
+    private enum Phase { GoToLastPosition, LookRight, LookLeft }
+    private Phase phase;
+
+    private float baseYaw;   // direction du garde à son arrivée
+    private float timer;
+
+    private const float lookAngle = 80f;      // angle de chaque côté
+    private const float turnSpeed = 120f;     // degrés par seconde
+    private const float pauseDuration = 1f;   // pause à chaque extrémité
 
     public GuardSusState(Detector guard) : base(guard)
     {
-
     }
 
     public override void Enter()
     {
+        Guard.SuspicionMod();
+
+        phase = Phase.GoToLastPosition;
+        timer = 0f;
+
         Vector3 playerPosition = Guard.WhereIsPlayer();
         Guard.isSuspicious(playerPosition);
     }
+
     public override void Tick()
     {
-        if (Guard.Detection() == true)
+        // Priorité : s'il revoit le joueur, retour en alerte
+        if (Guard.Detection())
         {
             Guard.StaterChanger(Guard.alertState);
+            return;
         }
 
+        switch (phase)
+        {
+            case Phase.GoToLastPosition:
+                if (Guard.HasReachedDestination())
+                {
+                    Guard.StopAndLook();
+                    baseYaw = Guard.transform.eulerAngles.y;
+                    phase = Phase.LookRight;
+                }
+                break;
+
+            case Phase.LookRight:
+                if (Guard.RotateTowardsYaw(baseYaw + lookAngle, turnSpeed))
+                {
+                    timer += Time.deltaTime;
+                    if (timer >= pauseDuration)
+                    {
+                        timer = 0f;
+                        phase = Phase.LookLeft;
+                    }
+                }
+                break;
+
+            case Phase.LookLeft:
+                if (Guard.RotateTowardsYaw(baseYaw - lookAngle, turnSpeed))
+                {
+                    timer += Time.deltaTime;
+                    if (timer >= pauseDuration)
+                    {
+                        // Personne vu : retour en patrouille
+                        Guard.StaterChanger(Guard.patrolState);
+                    }
+                }
+                break;
+        }
     }
+
     public override void Exit()
     {
-
+        // Indispensable, sinon le garde reste bloqué en patrouille ou en alerte
+        Guard.ResumeAgent();
     }
 }

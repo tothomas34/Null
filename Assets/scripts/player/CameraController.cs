@@ -3,10 +3,14 @@ using UnityEngine;
 public class CameraController : MonoBehaviour
 {
     [SerializeField] private ControlerTopDown player;
+    [SerializeField] private Camera currentCamera;
 
     private void Update()
     {
     }
+
+
+
 
     private void LateUpdate()
     {

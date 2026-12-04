@@ -131,7 +131,7 @@ public class Detector : MonoBehaviour
 
 
 
-        Debug.Log("HERE");
+        //Debug.Log("HERE");
 
         if (toTarget.sqrMagnitude < distance * distance)
         {
@@ -181,7 +181,7 @@ public class Detector : MonoBehaviour
             }
             else
             {
-                Debug.Log(false);
+                //Debug.Log(false);
 
 
             }
@@ -190,7 +190,7 @@ public class Detector : MonoBehaviour
         }
         else
         {
-            Debug.Log(false);
+           // Debug.Log(false);
         }
         return false;
 
@@ -208,8 +208,55 @@ public class Detector : MonoBehaviour
 
     public void isSuspicious(Vector3 playerPosition) {
         agent.destination = playerPosition;
-
     }
+
+
+
+    // --- SUSPICION ---
+
+    // Remet une vision "normale" (sinon le garde garde le FOV 360° / 20m de l'alerte)
+    public void SuspicionMod()
+    {
+        fieldOfViewDegrees = 90;
+        cosHalfFov = Mathf.Cos(fieldOfViewDegrees * 0.5f * Mathf.Deg2Rad);
+        distance = 8;
+        agent.speed = walkSpeed;
+        agent.autoBraking = true; // pour qu'il s'arrête proprement sur le point
+    }
+
+    // Vrai quand le garde est arrivé à sa destination
+    public bool HasReachedDestination()
+    {
+        return !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+    }
+
+    // Bloque le garde pour qu'il puisse tourner la tête sur place
+    public void StopAndLook()
+    {
+        agent.isStopped = true;
+        agent.updateRotation = false; // on gère la rotation à la main
+    }
+
+    // Rend le contrôle au NavMeshAgent
+    public void ResumeAgent()
+    {
+        agent.isStopped = false;
+        agent.updateRotation = true;
+    }
+
+    // Fait tourner le garde vers un angle Y (en degrés). Renvoie true quand il y est.
+    public bool RotateTowardsYaw(float targetYaw, float degreesPerSecond)
+    {
+        float currentYaw = transform.eulerAngles.y;
+        float newYaw = Mathf.MoveTowardsAngle(currentYaw, targetYaw, degreesPerSecond * Time.deltaTime);
+        transform.rotation = Quaternion.Euler(0f, newYaw, 0f);
+
+        return Mathf.Abs(Mathf.DeltaAngle(newYaw, targetYaw)) < 0.5f;
+    }
+
+
+
+
 
     private void OnDrawGizmos()
     {
